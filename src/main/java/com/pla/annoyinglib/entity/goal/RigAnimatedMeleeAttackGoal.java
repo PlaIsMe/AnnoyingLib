@@ -72,7 +72,7 @@ public class RigAnimatedMeleeAttackGoal extends Goal {
             return true;
         }
 
-        RigCombatProfile profile = RigCombatProfiles.getCombatProfile(this.mob);
+        RigCombatProfile profile = this.getCombatProfile();
         if (hasBlockingAnimation(profile)) return false;
         if (DangerousReaction.hasDangerousTarget(this.mob)) {
             this.path = null;
@@ -95,7 +95,7 @@ public class RigAnimatedMeleeAttackGoal extends Goal {
         if (!isValidTarget(target)) return !isProfileAttackLocked() && ownsActiveAnimation() && this.previousAnimation.isAttack();
         if (isProfileAttackLocked()) return canMoveWhileProfileAttackLocked();
 
-        RigCombatProfile profile = RigCombatProfiles.getCombatProfile(this.mob);
+        RigCombatProfile profile = this.getCombatProfile();
         if (DangerousReaction.hasDangerousTarget(this.mob)) {
             return RigAnimationController.hasActiveAnimation(this.mob) || canStartAnyAttack(target, profile);
         }
@@ -183,13 +183,13 @@ public class RigAnimatedMeleeAttackGoal extends Goal {
             return;
         }
 
-        RigCombatProfile profile = RigCombatProfiles.getCombatProfile(this.mob);
+        RigCombatProfile profile = this.getCombatProfile();
         if (hasBlockingAnimation(profile)) {
             RidingUtil.stopNavigation(this.mob);
             return;
         }
 
-        RigAnimationId selectedAnimation = isNormalAttackChainReady(profile) ? selectQueuedNormalAttack(target, profile) : selectAnimation(target, profile);
+        RigAnimationId selectedAnimation = selectAnimation(target, profile);
         if (selectedAnimation != null) {
             playAnimationAttack(target, selectedAnimation, profile);
             return;
@@ -197,7 +197,12 @@ public class RigAnimatedMeleeAttackGoal extends Goal {
         repathToTarget(target);
     }
 
-    private RigAnimationId selectAnimation(LivingEntity target, RigCombatProfile profile) {
+    protected RigCombatProfile getCombatProfile() {
+        return RigCombatProfiles.getCombatProfile(this.mob);
+    }
+
+    protected RigAnimationId selectAnimation(LivingEntity target, RigCombatProfile profile) {
+        if (isNormalAttackChainReady(profile)) return selectQueuedNormalAttack(target, profile);
         if (this.mob.isPassenger()) return canStartAttack(target, RigAnimationId.BASIC_MOUNT_ATTACK) ? RigAnimationId.BASIC_MOUNT_ATTACK : null;
 
         RigAnimationId normal = profile.normalAt(this.normalComboIndex);
@@ -259,7 +264,7 @@ public class RigAnimatedMeleeAttackGoal extends Goal {
                 && this.previousAnimationStartTick == RigAnimationController.getActiveAnimationStartTick(this.mob);
     }
 
-    private void repathToTarget(LivingEntity target) {
+    protected void repathToTarget(LivingEntity target) {
         if (DangerousReaction.hasDangerousTarget(this.mob)) {
             RidingUtil.stopNavigation(this.mob);
             return;
@@ -402,7 +407,7 @@ public class RigAnimatedMeleeAttackGoal extends Goal {
         return canStartAttack(target, profile.normalAt(this.normalComboIndex));
     }
 
-    private boolean canStartAnyAttack(LivingEntity target, RigCombatProfile profile) {
+    protected boolean canStartAnyAttack(LivingEntity target, RigCombatProfile profile) {
         if (this.mob.isPassenger()) return canStartAttack(target, RigAnimationId.BASIC_MOUNT_ATTACK);
         for (RigAnimationId animationId : profile.normalAttacks()) if (canStartAttack(target, animationId)) return true;
         for (RigAnimationId animationId : profile.specialAttacks()) if (canStartAttack(target, animationId)) return true;

@@ -13,6 +13,7 @@ import org.spongepowered.asm.service.MixinService;
 public final class CompatMixinPlugin implements IMixinConfigPlugin {
     private static final String SMART_NPC_MOD_ID = "smart_npc";
     private static final String SMART_NPC_COMPAT_PREFIX = "com.pla.annoyinglib.mixin.compat.smartnpc.";
+    private static final String EPIC_FIGHT_COMPAT_PREFIX = "com.pla.annoyinglib.mixin.compat.epicfight.";
     private static final String PUNCHY_COMPAT_PREFIX = "com.pla.annoyinglib.mixin.compat.punchy.";
 
     private static boolean isModLoadedEarly(String modId) {
@@ -44,6 +45,9 @@ public final class CompatMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.startsWith(EPIC_FIGHT_COMPAT_PREFIX)) {
+            return canApplyCompat("epicfight", targetClassName);
+        }
         if (mixinClassName.startsWith(PUNCHY_COMPAT_PREFIX)) {
             return canApplyCompat("punchy", targetClassName);
         }

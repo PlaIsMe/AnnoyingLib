@@ -127,6 +127,10 @@ public class CommonGoals {
     }
 
     public static void registerGoalForBlueDemonNpc(Monster monster) {
+        registerGoalForBlueDemonNpc(monster, createMeleeAttackGoal(monster, 1.2D, false));
+    }
+
+    public static void registerGoalForBlueDemonNpc(Monster monster, Goal combatGoal) {
         monster.getNavigation().getNodeEvaluator().setCanOpenDoors(true);
         monster.targetSelector.addGoal(1, new HurtByTargetGoal(monster));
     if (ModList.get().isLoaded("herobrine_vessels")) {
@@ -145,7 +149,7 @@ public class CommonGoals {
         
         monster.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(monster, AbstractIllager.class, true, false));
         addRigShieldGuardGoal(monster, 2);
-        monster.goalSelector.addGoal(3, createMeleeAttackGoal(monster, 1.2D, false));
+        monster.goalSelector.addGoal(3, combatGoal);
         monster.goalSelector.addGoal(4, createRandomStrollGoal(monster, 1.0D));
         monster.goalSelector.addGoal(5, new RandomLookAroundGoal(monster));
         monster.goalSelector.addGoal(6, new FloatGoal(monster));
