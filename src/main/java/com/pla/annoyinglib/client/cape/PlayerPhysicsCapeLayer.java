@@ -14,43 +14,76 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
-/** Shared player adapter. Register profiles during Forge AddLayers for both player skin renderers. */
+/** Shared player adapter. Register profiles during NeoForge AddLayers for both player skin renderers. */
 public final class PlayerPhysicsCapeLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
-    private final CapeLayer cosmetic;
-    private final List<Entry> entries=new ArrayList<>();
+    private final List<Entry> entries = new ArrayList<>();
 
-    private PlayerPhysicsCapeLayer(PlayerRenderer renderer, CapeLayer cosmetic) {
-        super(renderer);this.cosmetic=cosmetic;
+    private PlayerPhysicsCapeLayer(PlayerRenderer renderer) {
+        super(renderer);
     }
 
-    /** First matching profile wins; unmatched players retain the original account cape layer. */
+    /** First matching profile wins; unmatched players retain their account cape. */
     public static void install(PlayerRenderer renderer, CapeType type, ResourceLocation texture,
                                Predicate<AbstractClientPlayer> equipped, Vec3 attachment) {
-        PlayerPhysicsCapeLayer adapter=null;
-        for(var layer:renderer.layers) if(layer instanceof PlayerPhysicsCapeLayer existing) {adapter=existing;break;}
-        if(adapter==null) {
-            CapeLayer cosmetic=null;
-            var iterator=renderer.layers.iterator();
-            while(iterator.hasNext()) {
-                var layer=iterator.next();
-                // Preserve third-party subclasses; only take ownership of the vanilla slot.
-                if(layer.getClass()==CapeLayer.class){cosmetic=(CapeLayer)layer;iterator.remove();break;}
-            }
-            adapter=new PlayerPhysicsCapeLayer(renderer,cosmetic);renderer.addLayer(adapter);
+        PlayerPhysicsCapeLayer adapter = find(renderer);
+        if (adapter == null) {
+            adapter = new PlayerPhysicsCapeLayer(renderer);
+            adapter.installCosmeticCapeGate(renderer);
+            renderer.addLayer(adapter);
         }
-        for(Entry entry:adapter.entries) if(entry.texture.equals(texture)&&entry.type.equals(type)) return;
-        adapter.entries.add(new Entry(type,texture,equipped,new PhysicsCapeLayer<>(renderer,type,texture,equipped,attachment)));
+        for (Entry entry : adapter.entries) {
+            if (entry.texture.equals(texture) && entry.type.equals(type)) return;
+        }
+        adapter.entries.add(new Entry(type, texture, equipped,
+                new PhysicsCapeLayer<>(renderer, type, texture, equipped, attachment)));
     }
 
-    @Override public void render(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
-                                  float swing, float amount, float partial, float age, float yaw, float pitch) {
-        if(player.isInvisible() || player.isSpectator()){PhysicsCapeRenderer.forget(player);return;}
-        for(Entry entry:entries) if(entry.equipped.test(player)) {
-            entry.layer.render(pose,buffers,light,player,swing,amount,partial,age,yaw,pitch);return;
+    private static PlayerPhysicsCapeLayer find(PlayerRenderer renderer) {
+        for (var layer : renderer.layers) {
+            if (layer instanceof PlayerPhysicsCapeLayer adapter) return adapter;
         }
-        PhysicsCapeRenderer.forget(player);
-        if(cosmetic!=null)cosmetic.render(pose,buffers,light,player,swing,amount,partial,age,yaw,pitch);
+        return null;
     }
+
+    private void installCosmeticCapeGate(PlayerRenderer renderer) {
+        var layers = renderer.layers.listIterator();
+        while (layers.hasNext()) {
+            var layer = layers.next();
+            if (layer.getClass() != CapeLayer.class) continue;
+            CapeLayer original = (CapeLayer) layer;
+            // Preserve the cosmetic layer's render order and delegate ordinary capes.
+            layers.set(new CapeLayer(renderer) {
+                @Override
+                public void render(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
+                                   float swing, float amount, float partial, float age, float yaw, float pitch) {
+                    if (matchingCape(player) == null) {
+                        original.render(pose, buffers, light, player, swing, amount, partial, age, yaw, pitch);
+                    }
+                }
+            });
+            return;
+        }
+    }
+
+    private Entry matchingCape(AbstractClientPlayer player) {
+        if (player.isInvisible() || player.isSpectator()) return null;
+        for (Entry entry : entries) {
+            if (entry.equipped.test(player)) return entry;
+        }
+        return null;
+    }
+
+    @Override
+    public void render(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
+                       float swing, float amount, float partial, float age, float yaw, float pitch) {
+        Entry entry = matchingCape(player);
+        if (entry == null) {
+            PhysicsCapeRenderer.forget(player);
+            return;
+        }
+        entry.layer.render(pose, buffers, light, player, swing, amount, partial, age, yaw, pitch);
+    }
+
     private record Entry(CapeType type, ResourceLocation texture, Predicate<AbstractClientPlayer> equipped,
-                         PhysicsCapeLayer<AbstractClientPlayer,PlayerModel<AbstractClientPlayer>> layer) {}
+                         PhysicsCapeLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> layer) {}
 }
