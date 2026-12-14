@@ -15,6 +15,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 import net.neoforged.bus.api.SubscribeEvent;
+import org.jetbrains.annotations.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -30,6 +31,13 @@ public final class StyledBossBarOverlay {
     public static void accept(ClientboundBossBarStyle message) {
         if (message.style() == null) STYLES.remove(message.id());
         else STYLES.put(message.id(), message);
+    }
+
+    /** Returns the style associated with a vanilla boss event on the client. */
+    @Nullable
+    public static BossBarStyle getStyle(UUID bossEventId) {
+        ClientboundBossBarStyle data = STYLES.get(bossEventId);
+        return data == null ? null : data.style();
     }
 
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { STYLES.clear(); }
