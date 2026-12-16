@@ -6,6 +6,7 @@ import com.pla.annoyinglib.bossbar.BossBarStyle;
 import com.pla.annoyinglib.network.ClientboundBossBarStyle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -64,16 +65,21 @@ public final class StyledBossBarOverlay {
             trackLeft = 12; trackTop = 14; trackWidth = WIDTH - 24;
         }
         int fill = Mth.ceil(trackWidth * Mth.clamp(event.getBossEvent().getProgress(), 0, 1));
-        g.fill(trackLeft, trackTop, trackLeft + trackWidth, trackTop + 3, 0xFF160F24);
+        // The frame texture can write depth at the same Z as the track.
+        // Draw the track as a color-only GUI overlay so it stays over the frame.
+        RenderType trackLayer = RenderType.guiOverlay();
+        g.fill(trackLayer, trackLeft, trackTop, trackLeft + trackWidth, trackTop + 3, 0xFF160F24);
         if (fill > 0) {
-            g.fill(trackLeft, trackTop, trackLeft + fill, trackTop + 1, tint(style.color(), 0xFFFFFF, 0.55F));
-            g.fill(trackLeft, trackTop + 1, trackLeft + fill, trackTop + 2, 0xFF000000 | style.color());
-            g.fill(trackLeft, trackTop + 2, trackLeft + fill, trackTop + 3, tint(style.color(), 0, 0.45F));
+            g.fill(trackLayer, trackLeft, trackTop, trackLeft + fill, trackTop + 1, tint(style.color(), 0xFFFFFF, 0.55F));
+            g.fill(trackLayer, trackLeft, trackTop + 1, trackLeft + fill, trackTop + 2, 0xFF000000 | style.color());
+            g.fill(trackLayer, trackLeft, trackTop + 2, trackLeft + fill, trackTop + 3, tint(style.color(), 0, 0.45F));
         }
         for (int section = 1; section < style.phases(); section++) {
             int x = trackLeft + Math.round(trackWidth * section / (float) style.phases());
-            g.fill(x, trackTop, x + 1, trackTop + 3, 0xFF12070B);
+            g.fill(trackLayer, x, trackTop, x + 1, trackTop + 3, 0xFF12070B);
         }
+        // Submit the track before the portrait's immediate texture draw.
+        g.flush();
         if (style.head() != null) drawPortrait(g, style);
         Component subtitle = data.subtitle();
         if (subtitle.equals(Component.empty()) && style.phases() > 0 && data.phase() > 0)
