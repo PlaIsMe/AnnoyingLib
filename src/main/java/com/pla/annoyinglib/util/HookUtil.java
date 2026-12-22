@@ -12,7 +12,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
@@ -202,7 +201,7 @@ public final class HookUtil {
 
         if (boundStack.getItem() instanceof FlintAndSteelItem) {
             target.igniteForSeconds(8);
-            damageTool(boundStack, owner);
+            damageTool(level, boundStack, owner);
             level.playSound(null, target.getX(), target.getY(), target.getZ(),
                     SoundEvents.FLINTANDSTEEL_USE, SoundSource.PLAYERS, 1.0F, 1.0F);
             return handled(boundStack);
@@ -254,7 +253,7 @@ public final class HookUtil {
 
         if (boundStack.getItem() instanceof FlintAndSteelItem) {
             if (igniteTntBlock(level, hitResult.getBlockPos(), owner) || placeFire(level, hitResult)) {
-                damageTool(boundStack, owner);
+                damageTool(level, boundStack, owner);
                 level.playSound(null, hitResult.getLocation().x, hitResult.getLocation().y, hitResult.getLocation().z,
                         SoundEvents.FLINTANDSTEEL_USE, SoundSource.PLAYERS, 1.0F, 1.0F);
                 return handled(boundStack);
@@ -335,7 +334,7 @@ public final class HookUtil {
             }
         }
 
-        damageTool(boundStack, owner);
+        damageTool(level, boundStack, owner);
         return HitResult.HANDLED;
     }
 
@@ -350,7 +349,7 @@ public final class HookUtil {
         level.levelEvent(2001, pos, Block.getId(state));
         level.removeBlock(pos, false);
         level.gameEvent(owner, GameEvent.BLOCK_DESTROY, pos);
-        damageTool(boundStack, owner);
+        damageTool(level, boundStack, owner);
         return HitResult.HANDLED;
     }
 
@@ -616,7 +615,7 @@ public final class HookUtil {
             return HitResult.PASS;
         }
 
-        damageTool(boundStack, owner);
+        damageTool(level, boundStack, owner);
         level.playSound(null, target.getX(), target.getY(), target.getZ(),
                 AnnoyingLibModSounds.HEAVY_HIT.get(), SoundSource.PLAYERS, 0.8F, 0.95F);
         return HitResult.HANDLED;
@@ -632,7 +631,7 @@ public final class HookUtil {
             applyWeaponEnchantEffects(boundStack, owner, target);
         }
 
-        damageTool(boundStack, owner);
+        damageTool(level, boundStack, owner);
         level.playSound(null, target.getX(), target.getY(), target.getZ(),
                 AnnoyingLibModSounds.CLASH.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
         return HitResult.HANDLED;
@@ -788,16 +787,9 @@ public final class HookUtil {
         return true;
     }
 
-    private static void damageTool(ItemStack stack, @Nullable LivingEntity owner) {
-        if (!stack.isDamageableItem()) {
-            return;
+    private static void damageTool(Level level, ItemStack stack, @Nullable LivingEntity owner) {
+        if (level instanceof ServerLevel serverLevel) {
+            stack.hurtAndBreak(1, serverLevel, owner, ignored -> stack.setDamageValue(0));
         }
-
-        ServerPlayer serverPlayer = owner instanceof ServerPlayer player ? player : null;
-        RandomSource random = owner != null ? owner.getRandom() : RandomSource.create();
-        stack.hurtAndBreak(1, serverPlayer.serverLevel(), serverPlayer, ignored -> {
-            stack.shrink(1);
-            stack.setDamageValue(0);
-        });
     }
 }
