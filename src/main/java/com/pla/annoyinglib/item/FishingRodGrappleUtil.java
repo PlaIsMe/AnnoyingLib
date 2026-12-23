@@ -7,7 +7,6 @@ import net.minecraftforge.fml.ModList;
 import com.pla.annoyinglib.compat.HerobrineVessels;
 import com.pla.annoyinglib.clazz.FishingRodUser;
 import com.pla.annoyinglib.entity.ItemProjectile;
-import com.pla.annoyinglib.mixin.FishingHookAccessor;
 import java.util.Optional;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -1004,8 +1003,8 @@ public final class FishingRodGrappleUtil {
         return owner == null || target != owner && !target.getUUID().equals(owner.getUUID());
     }
 
-    public static void setVanillaHookedEntity(FishingHook hook, Entity target) {
-        ((FishingHookAccessor) hook).annoyingLib$invokeSetHookedEntity(target);
+    public static void setVanillaHookedEntity(FishingHook hook, @Nullable Entity target) {
+        hook.setHookedEntity(target);
     }
 
     private static void moveTonyPayloadWithHook(FishingHook hook, Vec3 hookMotion) {
