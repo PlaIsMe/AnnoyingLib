@@ -16,7 +16,6 @@
     "IllagerMixin",
     "ItemCooldownsMixin",
     "EnsureSafeFlyingVehicleMixin",
-    "FishingHookAccessor",
     "FishingHookReturnMixin",
     "BoatMixin",
     "MinecartMixin",
